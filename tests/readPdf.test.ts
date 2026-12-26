@@ -42,3 +42,14 @@ test.each(['ogretim-elemani.pdf', 'laboratuvar.pdf', 'sinav-takvimi.pdf'])('%s i
 test('something that is no PDF', async () => {
   await expect(readPdf(new TextEncoder().encode('merhaba'))).rejects.toThrow(UnreadablePdf);
 });
+
+test('Safari, where a stream cannot be looped over', async () => {
+  const stream = ReadableStream.prototype as unknown as Record<symbol, unknown>;
+  const loop = stream[Symbol.asyncIterator];
+  delete stream[Symbol.asyncIterator];
+  try {
+    expect((await open('bil.pdf')).courses.length).toBe(34);
+  } finally {
+    stream[Symbol.asyncIterator] = loop;
+  }
+});

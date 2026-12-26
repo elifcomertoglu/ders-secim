@@ -37,10 +37,15 @@ export async function readPdf(data: Uint8Array): Promise<Timetable> {
   try {
     const doc = await getDocument({ data }).promise;
     for (let n = 1; n <= doc.numPages; n += 1) {
-      const { items } = await (await doc.getPage(n)).getTextContent();
-      pages.push(items.flatMap(item => ('str' in item && item.str.trim()
-        ? [{ str: item.str.trim(), x: item.transform[4] + item.width / 2, y: item.transform[5], size: item.height }]
-        : [])));
+      // Not getTextContent(): it loops over the stream with `for await`, which Safari cannot do.
+      const reader = (await doc.getPage(n)).streamTextContent().getReader();
+      const page: Text[] = [];
+      for (let part = await reader.read(); !part.done; part = await reader.read()) {
+        for (const item of part.value.items) {
+          if (item.str?.trim()) page.push({ str: item.str.trim(), x: item.transform[4] + item.width / 2, y: item.transform[5], size: item.height });
+        }
+      }
+      pages.push(page);
     }
     await doc.loadingTask.destroy();
   } catch (error) {
