@@ -81,6 +81,10 @@ legend { font-weight: 700; font-size: 18px; padding: 0; margin-bottom: 8px; }
 .kinds button { min-height: 44px; padding: 0 18px; border: 1px solid var(--line); border-radius: 22px; background: #fff; font-size: 15px; transition: background 0.2s, color 0.2s; }
 .kinds button[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: #fff; }
 .kindhelp { margin: 8px 0 0; }
+.wishes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 18px; padding: 12px 16px; border-radius: 14px; background: var(--pale); }
+.wishes .kinds { align-items: center; }
+.wishes .hint { flex-basis: 100%; }
+.wishes .hint:empty { display: none; }
 .browse { display: grid; grid-template: 'previous which next' auto 'previous week next' auto / auto minmax(0, 1fr) auto; column-gap: 12px; align-items: center; margin-top: 14px; }
 .which { grid-area: which; display: flex; justify-content: center; gap: 12px; margin: 0 0 8px; font-size: 15px; color: var(--soft); }
 .which b { color: var(--ink); }
@@ -153,6 +157,10 @@ select.pinned { border: 2px solid var(--red); font-weight: 700; }
   .bar { padding-left: 14px; }
   .bar .go { padding: 0 16px; }
   .actions > * { flex: 1; }
+  .wishes { padding: 12px; }
+  .wishes .kinds { gap: 5px; }
+  .wishes .kinds button { min-width: 44px; padding: 0 10px; }
+  .wishes .kinds > span { flex-basis: 100%; }
 }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
 @keyframes fromright { from { opacity: 0; transform: translateX(28px); } }

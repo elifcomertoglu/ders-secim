@@ -7,6 +7,9 @@ export interface Choice { code: string; sections: number[]; slots: number[] }
 export type Kind = 'short' | 'even' | 'breaks';
 export interface Program { choices: Choice[]; days: number; gaps: number; kind?: Kind }
 export type Pins = Record<string, number | undefined>;
+/** What the student would like: it puts programs first, it rules none out. `free` are the days to keep empty. */
+export interface Wish { time: '' | 'early' | 'late'; free: number[] }
+export const NO_WISH: Wish = { time: '', free: [] };
 
 const SHOWN = 10;
 const MIX: [Kind, number][] = [['short', 4], ['even', 3], ['breaks', 3]];
@@ -66,41 +69,66 @@ function shapeOf(choices: Choice[]) {
     if (slot - before.slot === 1 && before.code !== code) touching += 1;
   });
   const perDay = [...hours.values()];
-  return { days: perDay.length, gaps, touching, squares: perDay.reduce((sum, n) => sum + n * n, 0), longest: Math.max(...perDay) };
+  return { hours, slots: at.map(({ slot }) => slot), days: perDay.length, gaps, touching, squares: perDay.reduce((sum, n) => sum + n * n, 0), longest: Math.max(...perDay) };
 }
 
 /** Lower is better, the first number that differs decides. */
-const SCORE: Record<Kind, (shape: ReturnType<typeof shapeOf>) => number[]> = {
+type Shape = ReturnType<typeof shapeOf>;
+const SCORE: Record<Kind, (shape: Shape) => number[]> = {
   short: s => [s.days, s.gaps, s.longest],
   even: s => [s.longest, s.squares, s.gaps],
   // About two free hours a day: a real break, not a day spent waiting.
   breaks: s => [s.touching, s.days, Math.abs(s.gaps - 2 * s.days)],
 };
+/** `noon` is the first row of the afternoon. */
+function wishScore({ time, free }: Wish, noon: number, shape: Shape): number[] {
+  const rows = shape.slots.map(slot => slot % 100);
+  const taken = free.map(day => shape.hours.get(day) ?? 0);
+  return [
+    taken.filter(Boolean).length,
+    taken.reduce((sum, n) => sum + n, 0),
+    time === 'early' ? rows.reduce((sum, row) => sum + row, 0) : time === 'late' ? rows.filter(row => row < noon).length : 0,
+  ];
+}
 const compare = (a: number[], b: number[]) => a.reduce((result, n, i) => result || n - b[i], 0);
 
-export function findPrograms(courses: Course[], pins: Pins): { total: number; more: boolean; programs: Program[] } {
+interface Result {
+  total: number;
+  /** The search stopped before it had seen every program. */
+  more: boolean;
+  programs: Program[];
+  /** How many programs keep all the wished days empty. */
+  free: number;
+}
+
+/** With a wish the ten nearest to it, else a mix of the three kinds. */
+export function findPrograms(courses: Course[], pins: Pins, wish: Wish = NO_WISH, noon = 0): Result {
+  const wished = wish.time !== '' || wish.free.length > 0;
   // Ten of each kind are enough: at most seven of them are taken by the kinds before.
-  const best: Record<Kind, { score: number[]; program: Program; key: string }[]> = { short: [], even: [], breaks: [] };
+  const lists: { kind?: Kind; count: number; score: (shape: Shape) => number[]; items: { score: number[]; program: Program; key: string }[] }[] = wished
+    ? [{ count: SHOWN, score: shape => [...wishScore(wish, noon, shape), ...SCORE.short(shape)], items: [] }]
+    : MIX.map(([kind, count]) => ({ kind, count, score: SCORE[kind], items: [] }));
+  let free = 0;
   const { total, more } = walk(courses, pins, picked => {
     const shape = shapeOf(picked);
+    if (wish.free.every(day => !shape.hours.has(day))) free += 1;
     let program: Program | undefined;
-    for (const [kind] of MIX) {
-      const list = best[kind];
-      const score = SCORE[kind](shape);
-      if (list.length === SHOWN && compare(score, list[SHOWN - 1].score) >= 0) continue;
+    for (const { score: scoreOf, items } of lists) {
+      const score = scoreOf(shape);
+      if (items.length === SHOWN && compare(score, items[SHOWN - 1].score) >= 0) continue;
       program ??= { choices: courses.map(course => picked.find(choice => choice.code === course.code)!), days: shape.days, gaps: shape.gaps };
-      const place = list.findIndex(item => compare(score, item.score) < 0);
-      list.splice(place < 0 ? list.length : place, 0, { score, program, key: program.choices.map(choice => choice.slots.join()).join('|') });
-      list.length = Math.min(list.length, SHOWN);
+      const place = items.findIndex(item => compare(score, item.score) < 0);
+      items.splice(place < 0 ? items.length : place, 0, { score, program, key: program.choices.map(choice => choice.slots.join()).join('|') });
+      items.length = Math.min(items.length, SHOWN);
     }
   });
-  if (total <= SHOWN) return { total, more, programs: best.short.map(item => item.program) };
+  if (wished || total <= SHOWN) return { total, more, free, programs: lists[0].items.map(item => item.program) };
   const taken = new Set<string>();
-  const programs = MIX.flatMap(([kind, count]) => best[kind].filter(item => !taken.has(item.key)).slice(0, count).map(item => {
+  const programs = lists.flatMap(({ kind, count, items }) => items.filter(item => !taken.has(item.key)).slice(0, count).map(item => {
     taken.add(item.key);
     return { ...item.program, kind };
   }));
-  return { total, more, programs };
+  return { total, more, free, programs };
 }
 
 /** The pins count everywhere here: a pinned section is one the student may already be registered in. */

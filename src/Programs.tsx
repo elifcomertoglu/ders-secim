@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Missing, nameOf } from './PickCourses';
-import { findPrograms, whyNone, type Kind, type Pins, type Program } from './findPrograms';
+import { findPrograms, whyNone, type Kind, type Pins, type Program, type Wish } from './findPrograms';
 import { rowsWith, type Course, type Timetable } from './readPdf';
 import { savePdf } from './savePdf';
 import { fill, listOf, sectionsText, two, type Lang, type Texts } from './texts';
@@ -12,14 +12,19 @@ interface Props {
   courses: Course[];
   pins: Pins;
   onPins: (pins: Pins) => void;
+  wish: Wish;
+  onWish: (wish: Wish) => void;
   onLeave: (codes: string[]) => void;
   onChange: () => void;
 }
 
 const KINDS: Kind[] = ['short', 'even', 'breaks'];
 
-export function Programs({ t, lang, table, courses, pins, onPins, onLeave, onChange }: Props) {
-  const { total, more, programs } = useMemo(() => findPrograms(courses, pins), [courses, pins]);
+export function Programs({ t, lang, table, courses, pins, onPins, wish, onWish, onLeave, onChange }: Props) {
+  const { total, more, free, programs } = useMemo(() => {
+    const noon = table.rows.findIndex(row => row.start >= '12:00');
+    return findPrograms(courses, pins, wish, noon < 0 ? table.rows.length : noon);
+  }, [table, courses, pins, wish]);
   const [at, setAt] = useState(0);
   const [turn, setTurn] = useState('');
   const [saving, setSaving] = useState<'' | 'busy' | 'failed'>('');
@@ -48,6 +53,7 @@ export function Programs({ t, lang, table, courses, pins, onPins, onLeave, onCha
 
   if (!total) return <None {...{ t, courses, pins, onPins, onLeave, number, change }} />;
 
+  const wished = wish.time !== '' || wish.free.length > 0;
   const program = programs[Math.min(at, programs.length - 1)];
   const colour = (code: string) => `c${courses.findIndex(course => course.code === code) % 10}`;
   const title = more ? fill(t.foundMore, { n: number(Math.max(1000, Math.floor(total / 1000) * 1000)) })
@@ -55,7 +61,8 @@ export function Programs({ t, lang, table, courses, pins, onPins, onLeave, onCha
   return (
     <section>
       <h1 tabIndex={-1} aria-live="polite">{title}</h1>
-      <p className="lead">{total > programs.length ? t.foundTen : total > 1 ? t.foundFew : t.foundSingle}</p>
+      <p className="lead">{total > 1 && wished ? t.foundWish : total > programs.length ? t.foundTen : total > 1 ? t.foundFew : t.foundSingle}</p>
+      {total > 1 && <Wishes {...{ t, table, wish, onWish, free, number }} />}
       {program.kind && (
         <>
           <div className="kinds">
@@ -73,7 +80,7 @@ export function Programs({ t, lang, table, courses, pins, onPins, onLeave, onCha
           <span>{fill(program.gaps ? t.shape : t.shapeNoGap, { days: program.days, gaps: program.gaps })}</span>
         </p>
         {programs.length > 1 && <Arrow side="next" label={t.next} onClick={() => show(at + 1)} />}
-        <div className={`week ${turn}`} key={`${at}${JSON.stringify(pins)}`}><Week {...{ t, table, courses, program, colour }} /></div>
+        <div className={`week ${turn}`} key={`${at}${JSON.stringify([pins, wish])}`}><Week {...{ t, table, courses, program, colour }} /></div>
       </div>
 
       <div className="sections">
@@ -110,6 +117,36 @@ export function Programs({ t, lang, table, courses, pins, onPins, onLeave, onCha
       </div>
       <p role="alert" className="wrong">{saving === 'failed' && t.saveFailed}</p>
     </section>
+  );
+}
+
+type WishesProps = Pick<Props, 't' | 'table' | 'wish' | 'onWish'> & { free: number; number: (n: number) => string };
+
+function Wishes({ t, table, wish, onWish, free, number }: WishesProps) {
+  const says = [
+    wish.free.length > 0 && fill(free ? t.freeFound : t.freeNone, { days: listOf(wish.free.map(day => t.days[day]), t.and), n: number(free) }),
+    wish.time === 'early' && t.earlyHelp,
+    wish.time === 'late' && t.lateHelp,
+  ].filter(Boolean);
+  return (
+    <div className="wishes">
+      <b>{t.wish}</b>
+      <div className="kinds">
+        {(['early', 'late'] as const).map(time => (
+          <button key={time} type="button" aria-pressed={wish.time === time} onClick={() => onWish({ ...wish, time: wish.time === time ? '' : time })}>{t[time]}</button>
+        ))}
+      </div>
+      <div className="kinds" role="group" aria-label={t.freeDay}>
+        <span>{t.freeDay}</span>
+        {table.days.map(day => (
+          <button
+            key={day} type="button" aria-pressed={wish.free.includes(day)} aria-label={t.days[day]}
+            onClick={() => onWish({ ...wish, free: wish.free.includes(day) ? wish.free.filter(item => item !== day) : [...wish.free, day].sort() })}
+          >{t.daysShort[day]}</button>
+        ))}
+      </div>
+      <p className="hint" aria-live="polite">{says.join(' ')}</p>
+    </div>
   );
 }
 

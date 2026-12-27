@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { PickCourses } from './PickCourses';
 import { Programs } from './Programs';
 import { Upload } from './Upload';
-import type { Pins } from './findPrograms';
+import { NO_WISH, type Pins, type Wish } from './findPrograms';
 import type { Timetable } from './readPdf';
 import { texts, type Lang } from './texts';
 
@@ -12,6 +12,7 @@ export function App() {
   const [table, setTable] = useState<Timetable | null>(null);
   const [codes, setCodes] = useState<string[]>([]);
   const [pins, setPins] = useState<Pins>({});
+  const [wish, setWish] = useState<Wish>(NO_WISH);
   const t = texts[lang];
   const courses = useMemo(() => table?.courses.filter(course => codes.includes(course.code)) ?? [], [table, codes]);
   const reach = !table ? 0 : courses.length ? 2 : 1;
@@ -63,9 +64,9 @@ export function App() {
         </ol>
       </nav>
       <main ref={main} key={at}>
-        {at === 0 && <Upload t={t} onRead={read => { setTable(read); setCodes([]); setPins({}); go(1); }} />}
+        {at === 0 && <Upload t={t} onRead={read => { setTable(read); setCodes([]); setPins({}); setWish(NO_WISH); go(1); }} />}
         {at === 1 && <PickCourses t={t} table={table!} codes={codes} onChange={setCodes} onFind={() => go(2)} onOther={() => go(0)} />}
-        {at === 2 && <Programs t={t} lang={lang} table={table!} courses={courses} pins={pins} onPins={setPins} onLeave={out => setCodes(codes.filter(code => !out.includes(code)))} onChange={() => go(1)} />}
+        {at === 2 && <Programs t={t} lang={lang} table={table!} courses={courses} pins={pins} onPins={setPins} wish={wish} onWish={setWish} onLeave={out => setCodes(codes.filter(code => !out.includes(code)))} onChange={() => go(1)} />}
       </main>
     </>
   );

@@ -33,6 +33,7 @@ npm run deploy   # siteyi derler ve GitHub Pages'te yayınlar
 - Aynı saatteki şubeler tek seçenektir ("MAT151: 01, 02 … veya 06").
 - En çok 10 program gösterilir: 4 az gün (ders arası boşluk da az), 3 dengeli (günlere eşit), 3 aralı
   (dersler üst üste değil, günde yaklaşık 2 saat boşluk).
+- Tercih (erken saatler, öğleden sonra, boş gün) hiçbir programı elemez, yakın olanı öne alır: önce boş gün, sonra saat, sonra az gün ve az boşluk.
 - Sabitlenen şube değişmez; diğer dersler ona göre yeniden bulunur.
 - Program çıkmıyorsa hangi derslerin çakıştığı ve hangisi bırakılırsa kaç seçenek olduğu yazılır. Çakışmalı program gösterilmez.
 - TÜRK, ATA ve İngilizce bölüm PDF'inde yoksa uyarı yazılır; PDF'e girince uyarıdan kendiliğinden düşer.
