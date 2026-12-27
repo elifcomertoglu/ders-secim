@@ -3,6 +3,8 @@
 Öğrenci, bölümünün haftalık ders programı PDF'ini yükler, alacağı dersleri işaretler; site hangi şubeleri
 birlikte alabileceğini haftalık program olarak gösterir. PDF, bölümün yayınladığı, her sayfasında bir sınıf olan programdır.
 
+Site: https://elifcomertoglu.github.io/ders-secim/
+
 Sunucusu ve veritabanı yoktur: PDF öğrencinin tarayıcısında okunur, hiçbir yere gönderilmez.
 
 ## Çalıştırma
@@ -12,6 +14,7 @@ npm install      # bir kez
 npm run dev      # http://localhost:5190
 npm test         # okuma ve program bulma testleri
 npm run build    # yayına hazır site: dist/ klasörü, herhangi bir web sunucusuna kopyalanabilir
+npm run deploy   # siteyi test eder, derler ve GitHub Pages'te yayınlar
 ```
 
 ## Dosyalar

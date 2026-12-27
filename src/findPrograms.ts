@@ -10,7 +10,7 @@ export type Pins = Record<string, number | undefined>;
 
 const SHOWN = 10;
 const MIX: [Kind, number][] = [['short', 4], ['even', 3], ['breaks', 3]];
-/** shortcut: the search stops after this many steps so a phone never hangs; past it the best are of those seen. */
+/** The search stops after this many steps so a phone never hangs; past it the best are of those seen. */
 const STEPS = 300_000;
 
 function choicesOf(course: Course, pin?: number): Choice[] {
@@ -127,7 +127,7 @@ export function whyNone(courses: Course[], pins: Pins): Reason {
   unpin.sort((a, b) => b.total - a.total);
 
   const clashes = subsets(courses, 2).filter(pair => !count(pair)).map(([a, b]): [string, string] => [a.code, b.code]);
-  // shortcut: at most three courses to leave out; whoever needs more ticked far too many and sees the clashes.
+  // At most three courses to leave out; whoever needs more ticked far too many and sees the clashes.
   for (let size = 1; size <= Math.min(3, courses.length - 1); size += 1) {
     const leave = subsets(courses.map(course => course.code), size)
       .filter(out => clashes.every(pair => pair.some(code => out.includes(code))))
