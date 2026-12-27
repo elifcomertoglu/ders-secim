@@ -40,5 +40,5 @@ npm run deploy   # siteyi test eder, derler ve GitHub Pages'te yayınlar
 
 ## Dikkat
 
-- Programın PDF düzeni değişirse `src/readPdf.ts` de değişmelidir. Yeni bir PDF'i `tests/pdf/` klasörüne koyup `npm test` ile deneyiniz.
+- Programın PDF düzeni değişirse `src/readPdf.ts` de değişmelidir. Örnek PDF'ler depoda yoktur; `tests/pdf/` klasörü yoksa okuma testleri atlanır.
 - `pdfjs-dist` bilerek 5.5.207 sürümünde sabit: 5.6.83 ile 6.2.107 arasındaki sürümlerde güvenlik açığı var, daha yenileri Node 22 istiyor.
