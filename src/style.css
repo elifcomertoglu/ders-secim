@@ -95,6 +95,8 @@ button.arrow:active { transform: scale(0.92); }
 .week table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 4px; }
 .week thead th { font-size: 14px; padding: 4px 0; }
 .week th:first-child { width: 50px; font-size: 13px; font-weight: 400; color: var(--soft); }
+/* Safari shrinks an hour in which every cell began earlier. */
+.week tbody th { height: 46px; }
 .week td { height: 46px; border-radius: 8px; background: var(--pale); }
 .week .lesson { text-align: center; padding: 2px; }
 .lesson b { display: block; font-size: 15px; line-height: 1.2; }
@@ -139,7 +141,7 @@ select.pinned { border: 2px solid var(--red); font-weight: 700; }
   .which { flex-direction: column; align-items: center; gap: 0; margin: 0; text-align: center; }
   .week table { border-spacing: 2px; }
   .week th:first-child { width: 38px; font-size: 12px; }
-  .week td { height: 44px; border-radius: 6px; }
+  .week td, .week tbody th { height: 44px; border-radius: 6px; }
   .lesson b { font-size: 12px; letter-spacing: -0.02em; }
   .lesson > span { font-size: 11px; }
   .long { display: none; }

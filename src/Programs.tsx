@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Missing, nameOf } from './PickCourses';
 import { findPrograms, whyNone, type Kind, type Pins, type Program } from './findPrograms';
-import type { Course, Timetable } from './readPdf';
+import { rowsWith, type Course, type Timetable } from './readPdf';
 import { savePdf } from './savePdf';
-import { fill, listOf, two, type Lang, type Texts } from './texts';
+import { fill, listOf, sectionsText, two, type Lang, type Texts } from './texts';
 
 interface Props {
   t: Texts;
@@ -73,7 +73,7 @@ export function Programs({ t, lang, table, courses, pins, onPins, onLeave, onCha
           <span>{fill(program.gaps ? t.shape : t.shapeNoGap, { days: program.days, gaps: program.gaps })}</span>
         </p>
         {programs.length > 1 && <Arrow side="next" label={t.next} onClick={() => show(at + 1)} />}
-        <div className={`week ${turn}`} key={`${at}${JSON.stringify(pins)}`}><Week t={t} table={table} program={program} colour={colour} /></div>
+        <div className={`week ${turn}`} key={`${at}${JSON.stringify(pins)}`}><Week {...{ t, table, courses, program, colour }} /></div>
       </div>
 
       <div className="sections">
@@ -86,7 +86,7 @@ export function Programs({ t, lang, table, courses, pins, onPins, onLeave, onCha
               <li key={code}>
                 <div className="what"><i className={colour(code)} /><span><b>{code}</b> {nameOf(code)}</span></div>
                 <div className="take">
-                  <b>{t.section} {listOf(sections.map(two), t.or)}</b>
+                  <b>{sectionsText(sections, t)}</b>
                   {sections.length > 1 && <span className="hint">{t.sameHours}</span>}
                 </div>
                 {all.length > 1 ? (
@@ -94,7 +94,7 @@ export function Programs({ t, lang, table, courses, pins, onPins, onLeave, onCha
                     <option value="">{pins[code] ? t.any : t.pin}</option>
                     {all.map(section => <option key={section.number} value={section.number}>{t.section} {two(section.number)}</option>)}
                   </select>
-                ) : <span className="hint single">{t.only}</span>}
+                ) : <span className="hint single">{sections[0] > 0 && t.only}</span>}
               </li>
             );
           })}
@@ -121,15 +121,15 @@ function Arrow({ side, label, onClick }: { side: 'previous' | 'next'; label: str
   );
 }
 
-function Week({ t, table, program, colour }: { t: Texts; table: Timetable; program: Program; colour: (code: string) => string }) {
+function Week({ t, table, courses, program, colour }: { t: Texts; table: Timetable; courses: Course[]; program: Program; colour: (code: string) => string }) {
   const at = (day: number, row: number) => program.choices.find(choice => choice.slots.includes(day * 100 + row));
   return (
     <table>
       <thead><tr><th><span className="sr">{t.hour}</span></th>{table.days.map(day => <th key={day}><span className="long">{t.days[day]}</span><span className="brief">{t.daysShort[day]}</span></th>)}</tr></thead>
       <tbody>
-        {table.rows.map((row, r) => (
-          <tr key={row.start}>
-            <th>{row.start}</th>
+        {rowsWith(table, courses.flatMap(course => course.sections.flatMap(section => section.slots))).map(({ start, r }) => (
+          <tr key={start}>
+            <th>{start}</th>
             {table.days.map(day => {
               const choice = at(day, r);
               if (!choice) return <td key={day} />;
@@ -139,7 +139,7 @@ function Week({ t, table, program, colour }: { t: Texts; table: Timetable; progr
               return (
                 <td key={day} rowSpan={span} className={`lesson ${colour(choice.code)}`}>
                   <b>{choice.code}</b>
-                  {choice.sections.length === 1
+                  {choice.sections[0] === 0 ? null : choice.sections.length === 1
                     ? <span><span className="long">{t.section} </span>{two(choice.sections[0])}</span>
                     : <span><span className="long">{fill(t.sectionCountLong, { n: choice.sections.length })}</span><span className="brief">{fill(t.sectionCount, { n: choice.sections.length })}</span></span>}
                 </td>

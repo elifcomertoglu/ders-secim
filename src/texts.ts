@@ -61,6 +61,7 @@ const tr = {
   pinFor: '{code} şubesini sabitle',
   any: 'Fark etmez',
   only: 'Tek şube',
+  noSection: 'Şubesi programda yazmıyor',
   save: 'PDF indir',
   saving: 'Hazırlanıyor…',
   saveFailed: 'PDF hazırlanamadı. Tekrar dene.',
@@ -140,6 +141,7 @@ const en: typeof tr = {
   pinFor: 'Pin a section of {code}',
   any: 'Any',
   only: 'One section',
+  noSection: 'The timetable gives no section',
   save: 'Download PDF',
   saving: 'Preparing…',
   saveFailed: 'The PDF could not be made. Try again.',
@@ -171,3 +173,7 @@ export const listOf = (items: string[], last: string) =>
   (items.length < 2 ? items.join('') : items.slice(0, -1).join(', ') + last + items.at(-1));
 
 export const two = (n: number) => String(n).padStart(2, '0');
+
+/** "Şube 01, 02 veya 03". */
+export const sectionsText = (numbers: number[], t: Texts) =>
+  (numbers[0] === 0 ? t.noSection : `${t.section} ${listOf(numbers.map(two), t.or)}`);

@@ -1,7 +1,8 @@
 # Ders Seçim
 
 Öğrenci, bölümünün haftalık ders programı PDF'ini yükler, alacağı dersleri işaretler; site hangi şubeleri
-birlikte alabileceğini haftalık program olarak gösterir. PDF, bölümün yayınladığı, her sayfasında bir sınıf olan programdır.
+birlikte alabileceğini haftalık program olarak gösterir. PDF, bölümün yayınladığı,
+her sınıf için bir tablosu olan programdır.
 
 Site: https://elifcomertoglu.github.io/ders-secim/
 
@@ -12,16 +13,15 @@ Sunucusu ve veritabanı yoktur: PDF öğrencinin tarayıcısında okunur, hiçbi
 ```bash
 npm install      # bir kez
 npm run dev      # http://localhost:5190
-npm test         # okuma ve program bulma testleri
 npm run build    # yayına hazır site: dist/ klasörü, herhangi bir web sunucusuna kopyalanabilir
-npm run deploy   # siteyi test eder, derler ve GitHub Pages'te yayınlar
+npm run deploy   # siteyi derler ve GitHub Pages'te yayınlar
 ```
 
 ## Dosyalar
 
 | Dosya | Ne yapar |
 |---|---|
-| `src/readPdf.ts` | PDF'i okur (Türkçe ya da İngilizce, derslikli ya da dersliksiz) |
+| `src/readPdf.ts` | PDF'i okur: `MAT151(01, 02)` ya da bölümlerin Word tablosundaki `MAT 151 (01-02)`, `BİL231-01`, `END 309/315 (01)` yazımı |
 | `src/findPrograms.ts` | Birlikte alınabilen şubeleri bulur, 10 programı seçer, olmuyorsa nedenini söyler |
 | `src/Upload.tsx`, `PickCourses.tsx`, `Programs.tsx` | Üç adımın ekranları |
 | `src/savePdf.ts` | Seçilen programı PDF olarak indirir |
@@ -40,5 +40,5 @@ npm run deploy   # siteyi test eder, derler ve GitHub Pages'te yayınlar
 
 ## Dikkat
 
-- Programın PDF düzeni değişirse `src/readPdf.ts` de değişmelidir. Örnek PDF'ler depoda yoktur; `tests/pdf/` klasörü yoksa okuma testleri atlanır.
+- Programın PDF düzeni değişirse `src/readPdf.ts` de değişmelidir.
 - `pdfjs-dist` bilerek 5.5.207 sürümünde sabit: 5.6.83 ile 6.2.107 arasındaki sürümlerde güvenlik açığı var, daha yenileri Node 22 istiyor.

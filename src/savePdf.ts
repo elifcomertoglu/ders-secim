@@ -3,8 +3,8 @@ import regularUrl from './assets/DejaVuSans.ttf?url';
 import boldUrl from './assets/DejaVuSans-Bold.ttf?url';
 import names from './courseNames.json';
 import type { Program } from './findPrograms';
-import type { Timetable } from './readPdf';
-import { listOf, two, type Texts } from './texts';
+import { rowsWith, type Timetable } from './readPdf';
+import { sectionsText, two, type Texts } from './texts';
 
 async function base64(url: string): Promise<string> {
   const response = await fetch(url);
@@ -41,9 +41,9 @@ export async function savePdf(table: Timetable, program: Program, t: Texts): Pro
     ...look,
     startY: 29,
     head: [[t.hour, ...table.days.map(day => t.days[day])]],
-    body: table.rows.map((row, r) => [`${row.start}–${row.end}`, ...table.days.map(day => {
+    body: rowsWith(table, program.choices.flatMap(choice => choice.slots)).map(({ start, end, r }) => [end ? `${start}–${end}` : start, ...table.days.map(day => {
       const choice = program.choices.find(item => item.slots.includes(day * 100 + r));
-      return choice ? (choice.sections.length === 1 ? `${choice.code}\n${t.section} ${two(choice.sections[0])}` : choice.code) : '';
+      return choice ? (choice.sections.length === 1 && choice.sections[0] ? `${choice.code}\n${t.section} ${two(choice.sections[0])}` : choice.code) : '';
     })]),
     styles: { ...look.styles, halign: 'center', valign: 'middle', minCellHeight: 11, fontSize: 8.5 },
     columnStyles: { 0: { cellWidth: 25 }, ...Object.fromEntries(table.days.map((_, i) => [i + 1, { cellWidth: 157 / table.days.length }])) },
@@ -51,9 +51,10 @@ export async function savePdf(table: Timetable, program: Program, t: Texts): Pro
   autoTable(doc, {
     ...look,
     head: [[t.sections, '', t.section]],
-    body: program.choices.map(choice => [choice.code, (names as Record<string, string>)[choice.code] ?? '', listOf(choice.sections.map(two), t.or)]),
+    body: program.choices.map(choice => [choice.code, (names as Record<string, string>)[choice.code] ?? '', sectionsText(choice.sections, t).replace(`${t.section} `, '')]),
     columnStyles: { 0: { cellWidth: 25, fontStyle: 'bold' }, 2: { cellWidth: 62 } },
     didParseCell: ({ section, column, cell }) => { if (section === 'head' && column.index === 0) cell.colSpan = 2; },
   });
-  doc.save(`${table.title.split(' · ')[0]}-program.pdf`);
+  // "BİL · Bilgisayar Mühendisliği" in one layout, "BİLGİSAYAR MÜHENDİSLİĞİ (%30 İNGİLİZCE) - BIL" in the other.
+  doc.save(`${table.title.match(/ - (\S+)$/)?.[1] ?? table.title.split(' · ')[0]}-program.pdf`);
 }
